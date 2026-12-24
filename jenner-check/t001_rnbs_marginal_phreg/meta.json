@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_rnbs_marginal_phreg",
+  "source_file": "RNBS.sas",
+  "source_blob_sha": "62db608113277a9778906fc2cd6d0351d3b6774e",
+  "source_commit": "187cbe84c7906e7ed64b36c6f0dbbf26002303e7",
+  "notes": "RNBS.sas data prep, PROC FREQ and both marginal PROC PHREG models; csv import replaced by 40 mock students; glimmix and conditional B model omitted"
+}
