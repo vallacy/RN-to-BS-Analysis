@@ -1,0 +1,229 @@
+1          options obs=100;
+NOTE: Option OBS changed to 100.
+2
+3          /*  Time-to-Event Analysis
+4          	RN to BS Online Nursing Program
+5          	created by Valerie Ryan
+6          	last updated July 7, 2020 */
+7
+8          /* Data Manipulation */
+9          *mock data replaces the csv import;
+10         data work.RNBS;
+11         	input id Age_at_Admission Ethnic_Grp_Desc :$10. admit_term_start _2158_OL1 _2158_OL2 _2162_OL1 _2162_OL2 _2165_OL1 _2165_OL2 _2168_OL1 _2168_OL2 _2172_OL1 _2172_OL2 ms_1_end ms_2_end ms_3_end ms_4_end ms_5_end ms_6_end ms_7_end ms_8_end ms_9_end ms_10_end;
+12         	sex='F'; readmit=0; complete_date=.;
+13         	datalines;
+54         ;
+55         run;
+
+NOTE: The data set WORK.RNBS has 40 observations and 27 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+56         *use proc print to view the data set;
+57         proc print data=RNBS;
+58         run;
+
+NOTE: There were 40 observations read from the data set WORK.RNBS.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+59         *use proc contents to get summary information (e.g. number of variables, number of observations, variable types);
+60         proc contents data=RNBS;
+61         run;
+NOTE: PROCEDURE CONTENTS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+62         *demographic information: how many people in each race/ethnicity group?;
+63         proc freq data=rnbs;
+64         tables ethnic_grp_desc;
+65         run;
+NOTE: There were 40 observations read from the data set WORK.RNBS.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+66         *prep data for analysis: change from wide to long and rename variables;
+67         data long;
+68         	set RNBS;
+69         	mini_semester_pass=_2158_OL1;
+70         	semester=ms_1_end;
+71         	semester_count=1;
+72         	id=id;
+73         	output;
+74         	mini_semester_pass=_2158_OL2;
+75         	semester=ms_2_end;
+76         	semester_count=2;
+77         	id=id;
+78         	output;
+79         	mini_semester_pass=_2162_OL1;
+80         	semester=ms_3_end;
+81         	semester_count=3;
+82         	id=id;
+83         	output;
+84         	mini_semester_pass=_2162_OL2;
+85         	semester=ms_4_end;
+86         	semester_count=4;
+87         	id=id;
+88         	output;
+89         	mini_semester_pass=_2165_OL1;
+90         	semester=ms_5_end;
+91         	semester_count=5;
+92         	id=id;
+93         	output;
+94         	mini_semester_pass=_2165_OL2;
+95         	semester=ms_6_end;
+96         	semester_count=6;
+97         	id=id;
+98         	output;
+99         	mini_semester_pass=_2168_OL1;
+100        	semester=ms_7_end;
+101        	semester_count=7;
+102        	id=id;
+103        	output;
+104        	mini_semester_pass=_2168_OL2;
+105        	semester=ms_8_end;
+106        	semester_count=8;
+107        	id=id;
+108        	output;
+109        	mini_semester_pass=_2172_OL1;
+110        	semester=ms_9_end;
+111        	semester_count=9;
+112        	id=id;
+113        	output;
+114        	mini_semester_pass=_2172_OL2;
+115        	semester=ms_10_end;
+116        	semester_count=10;
+117        	id=id;
+118        	output;
+119        	keep mini_semester_pass semester semester_count id age_at_admission ethnic_grp_desc sex readmit admit_term_start complete_date;
+120        run;
+
+NOTE: There were 40 observations read from the data set WORK.RNBS.
+NOTE: The data set WORK.LONG has 400 observations and 10 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+121        *calculate new variable for time;
+122        data long1;
+123        	set long;
+124        	semester_time = semester - admit_term_start;
+125        	if mini_semester_pass=. then semester_time=.;
+126        run;
+
+NOTE: There were 100 observations read from the data set WORK.LONG.
+NOTE: The data set WORK.LONG1 has 100 observations and 11 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+127        *check the new data set;
+128        proc print data=long1;
+129        run;
+
+NOTE: There were 100 observations read from the data set WORK.LONG1.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+130
+131        *create a new variable for zero time;
+132        data marginal;
+133        	set long1;
+134        	zero_time=0;
+135        run;
+
+NOTE: There were 100 observations read from the data set WORK.LONG1.
+NOTE: The data set WORK.MARGINAL has 100 observations and 12 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+136        *check the new data set;
+137        proc print data=marginal;
+138        run;
+
+NOTE: There were 100 observations read from the data set WORK.MARGINAL.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+139
+140        /* Marginal Models */
+141
+142        *models from time = 0 to current semester;
+143        *event variable is semester count;
+144        *censor variable is mini_semester_pass;
+145
+146        /* Full Marginal Model - Modeling Success */
+147        proc phreg data=marginal covs(aggregate) covm plots(cl overlay=byrow)=(survival cumhaz);
+148        	class Ethnic_Grp_Desc(ref='White');
+149        	model (zero_time semester_time)*mini_semester_pass(1) = Age_at_Admission | Ethnic_Grp_Desc /risklimits ties=efron;
+150        	strata semester_count;
+151        	hazardratio 'interaction' Age_at_Admission /at(Ethnic_Grp_Desc ='White');
+152        	id id;
+153        run;
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+NOTE: Convergence criterion (GCONV=1E-8) satisfied.
+NOTE: PROCEDURE PHREG used (Total process time):
+      real time           0.20 seconds
+      cpu time            0.20 seconds
+      
+
+154
+155        /* Marginal Model - Modeling Failure */
+156        proc phreg data=marginal covs(aggregate) covm plots(cl overlay=byrow)=(survival cumhaz);
+157        	class Ethnic_Grp_Desc(ref='White');
+158        	model (zero_time semester_time)*mini_semester_pass(0) = Age_at_Admission Ethnic_Grp_Desc /risklimits ties=efron;
+159        	strata semester_count;
+160        	id id;
+161        run;
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+Tight layout not applied. The left and right margins cannot be made large enough to accommodate all Axes decorations.
+NOTE: Convergence criterion (GCONV=1E-8) satisfied.
+NOTE: PROCEDURE PHREG used (Total process time):
+      real time           0.20 seconds
+      cpu time            0.20 seconds
+      
+
+162
+163        /* Results */
+164
+165        *only age was statistically significant: 2% less risk of dropping out with each 1 unit increase in age (HR = 0.98);
+166        *race/ethnicity was only statistically significant before grouping race/ethnicity together, unstable estimates;
+167        *race/etnicity not significant after groups combined into one category;
+168
+169
